@@ -1,6 +1,6 @@
 "use client";
 
-import { supabase } from "@/app/_libs/supabase"; // 前の工程で作成したファイル
+import { signUp } from "./actions";
 import { useForm } from "react-hook-form";
 import { LoginForm } from "../_types/Posts";
 
@@ -13,21 +13,12 @@ export default function Page() {
   } = useForm<LoginForm>();
 
   const onSubmit = async (data: LoginForm) => {
-    const { error } = await supabase.auth.signUp({
-      //サインアップAPI
-      //ボタンが押されるとStateで管理している値で下記オブジェクトとして渡されて
-      email: data.email,
-      password: data.password,
-      options: {
-        //supabaseのsignUpに任意で渡せる追加設定（リダイレクト先やユーザー情報など）
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_BASE_URL}/login`, //メールで認証ボタン押すとログイン画面に遷移
-      },
-    });
-    if (error) {
-      alert("登録に失敗しました");
+    const result = await signUp(data);
+    if (result.error) {
+      alert(result.error);
     } else {
       reset();
-      alert("確認メールを送信しました。");
+      alert("確認メールを送信しました。メール確認後にログインしてください。");
     }
   };
 

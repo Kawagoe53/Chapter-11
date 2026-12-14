@@ -1,7 +1,6 @@
 "use client";
 
-import { supabase } from "@/app/_libs/supabase";
-import { useRouter } from "next/navigation";
+import { signIn } from "./actions";
 import { useForm } from "react-hook-form";
 import { LoginForm } from "../_types/Posts";
 
@@ -11,23 +10,11 @@ export default function Page() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>();
-  const router = useRouter(); //リダイレクトするためのやつ
 
   const onSubmit = async (data: LoginForm) => {
-    // 分割代入でerrorだけ取り出す(replaceするからsessionやuserは使わない)
-    const { error } = await supabase.auth.signInWithPassword({
-      //ログインAPI
-      email: data.email,
-      password: data.password,
-    });
-
-    if (error) {
-      alert("ログインに失敗しました");
-      console.log(error.message); // ← messageを見る
-      console.log(error.status); // ← statusを見る
-    } else {
-      router.replace("/admin/posts");
-      //pushと似ているがreplaceにすると画面遷移後に前のページに戻れない
+    const result = await signIn(data);
+    if (result?.error) {
+      alert(result.error);
     }
   };
 

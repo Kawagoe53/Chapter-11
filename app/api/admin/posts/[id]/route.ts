@@ -1,7 +1,7 @@
 import { prisma } from "@/app/_libs/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { PostShowResponse, PostRequestBody } from "@/app/_types/Posts";
-import { supabase } from "@/app/_libs/supabase";
+import { createClient } from "@/app/_libs/supabase/createClient";
 
 export type Category = {
   //将来的に管理者向けだけ変更するかもだから。。。？
@@ -10,19 +10,20 @@ export type Category = {
 };
 
 export const GET = async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) => {
   const { id } = await params;
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
 
   try {
     const post = await prisma.post.findUnique({
@@ -65,15 +66,16 @@ export const PUT = async (
   { params }: { params: Promise<{ id: string }> }, // ここでリクエストパラメータを受け取る
 ) => {
   const { id } = await params;
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
 
   // リクエストのbodyを取得
   const { title, content, categories, thumbnailImageKey }: PostRequestBody =
@@ -122,20 +124,21 @@ export const PUT = async (
 
 // DELETEという命名にすることで、DELETEリクエストの時にこの関数が呼ばれる
 export const DELETE = async (
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }, // ここでリクエストパラメータを受け取る
 ) => {
   const { id } = await params;
 
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     // idを指定して、Postを削除
     await prisma.post.delete({

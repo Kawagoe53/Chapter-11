@@ -1,6 +1,6 @@
 import { prisma } from "@/app/_libs/prisma";
-import { NextResponse } from "next/server";
 import { PostsIndexResponse } from "@/app/_types/Posts";
+import { NextResponse } from "next/server";
 
 // GETという命名にすることで、GETリクエストの時にこの関数が呼ばれる
 export const GET = async () => {

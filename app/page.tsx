@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { formatDate } from "../app/_utils/formatDate";
-import { useState } from "react";
-import { useEffect } from "react";
 import { Post, PostsIndexResponse } from "./_types/Posts";
 
 export default function Posts() {

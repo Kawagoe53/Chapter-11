@@ -9,16 +9,14 @@
 "use client";
 
 import {
-  PostShowResponse,
   CategoriesIndexResponse,
   PostRequestBody,
+  PostShowResponse,
 } from "@/app/_types/Posts";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { PostForm } from "../_components/Postform";
-import { useSupabaseSession } from "@/app/_hooks/useSupabaseSession";
 
 export default function FixAdminPost() {
   const { id } = useParams();
@@ -30,16 +28,13 @@ export default function FixAdminPost() {
   const [categories, setCategories] = useState<
     CategoriesIndexResponse["categories"]
   >([]);
-  const { token } = useSupabaseSession();
 
   useEffect(() => {
     const fetcher = async () => {
-      if (!token) return;
       try {
         const res = await fetch(`/api/admin/posts/${id}`, {
           headers: {
             "Content-Type": "application/json",
-            Authorization: token, // 👈 Header に token を付与
           },
         });
         if (!res.ok) {
@@ -64,16 +59,14 @@ export default function FixAdminPost() {
     };
 
     fetcher();
-  }, [id, token]);
+  }, [id]);
 
   useEffect(() => {
     const getCategories = async () => {
       try {
-        if (!token) return;
         const res = await fetch("/api/admin/categories", {
           headers: {
             "Content-Type": "application/json",
-            Authorization: token, // 👈 Header に token を付与
           },
         });
         if (!res.ok) {
@@ -90,11 +83,10 @@ export default function FixAdminPost() {
       }
     };
     getCategories();
-  }, [token]);
+  }, []);
 
   const updateHandleSubmit = async (data: PostRequestBody) => {
     try {
-      if (!token) return;
       const requestBody: PostRequestBody = {
         title: data.title,
         thumbnailImageKey: data.thumbnailImageKey,
@@ -105,7 +97,6 @@ export default function FixAdminPost() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: token, // 👈 Header に token を付与
         },
         body: JSON.stringify(requestBody),
       });
@@ -123,12 +114,10 @@ export default function FixAdminPost() {
 
   const deleteHandleSubmit = async () => {
     try {
-      if (!token) return;
       const res = await fetch(`/api/admin/posts/${id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          Authorization: token, // 👈 Header に token を付与
         },
       });
       if (!res.ok) {

@@ -75,3 +75,9 @@ export type LoginForm = {
   email: string;
   password: string;
 };
+
+// サムネイルアップロードAPIのレスポンスの型
+export type ThumbnailUploadResponse = {
+  key: string; // Storage 上のパス(DBに保存する値)
+  url: string; // プレビュー表示用の公開URL
+};

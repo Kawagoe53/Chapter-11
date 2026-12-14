@@ -1,57 +1,59 @@
-"use client";
-
 import Link from "next/link";
-import React from "react";
-import { useSupabaseSession } from "../_hooks/useSupabaseSession";
-import { supabase } from "../_libs/supabase";
-import { useRouter } from "next/navigation";
+import { redirect } from "next/navigation";
+import { createClient } from "../_libs/supabase/createClient";
 
-export const Header: React.FC = () => {
-  const router = useRouter();
+export const Header = async () => {
+  const supabase = await createClient();
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    await router.replace("/");
-  };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const { session, isLoading } = useSupabaseSession();
+  // フォーム送信時にサーバー側で実行する
+  async function logout() {
+    "use server";
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      throw new Error("ログアウトに失敗しました");
+    }
+
+    redirect("/sign_in");
+  }
 
   return (
     <header className="bg-gray-800 text-white p-6 font-bold flex justify-between items-center">
       <Link href="/" className="text-white no-underline font-bold">
         Blog
       </Link>
-      {!isLoading && ( //論理積演算子の特性→左側が true の場合: 右側の式を評価（実行）する。
-        <div className="flex items-center gap-4">
-          {session ? ( //ログイン中の場合
-            <>
-              <Link
-                href="/admin/posts"
-                className="text-white no-underline font-bold"
-              >
-                管理画面
-              </Link>
-              <button onClick={handleLogout}>ログアウト</button>
-            </>
-          ) : (
-            //ログイン中ではない場合
-            <>
-              <Link
-                href="/contact"
-                className="text-white no-underline font-bold"
-              >
-                お問い合わせ
-              </Link>
-              <Link
-                href="/sign_in"
-                className="text-white no-underline font-bold"
-              >
-                ログイン
-              </Link>
-            </>
-          )}
-        </div>
-      )}
+
+      <div className="flex items-center gap-4">
+        {user ? (
+          <>
+            <Link
+              href="/admin/posts"
+              className="text-white no-underline font-bold"
+            >
+              管理画面
+            </Link>
+
+            <form action={logout}>
+              <button type="submit">ログアウト</button>
+            </form>
+          </>
+        ) : (
+          <>
+            <Link href="/contact" className="text-white no-underline font-bold">
+              お問い合わせ
+            </Link>
+            <Link href="/sign_in" className="text-white no-underline font-bold">
+              ログイン
+            </Link>
+          </>
+        )}
+      </div>
     </header>
   );
 };

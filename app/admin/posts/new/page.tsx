@@ -7,11 +7,10 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
 import { CategoriesIndexResponse, PostRequestBody } from "@/app/_types/Posts";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { PostForm } from "../_components/Postform";
-import { useSupabaseSession } from "@/app/_hooks/useSupabaseSession";
 
 export default function CreateNewPost() {
   const [error, setError] = useState<string | null>(null);
@@ -21,16 +20,13 @@ export default function CreateNewPost() {
   const [categories, setCategories] = useState<
     CategoriesIndexResponse["categories"]
   >([]);
-  const { token } = useSupabaseSession();
 
   useEffect(() => {
     const getCategories = async () => {
-      if (!token) return;
       try {
         const res = await fetch("/api/admin/categories", {
           headers: {
             "Content-Type": "application/json",
-            Authorization: token, // 👈 Header に token を付与
           },
         });
         if (!res.ok) {
@@ -45,11 +41,10 @@ export default function CreateNewPost() {
       }
     };
     getCategories();
-  }, [token]);
+  }, []);
 
   const onSubmit = async (data: PostRequestBody) => {
     try {
-      if (!token) return;
       const requestBody: PostRequestBody = {
         title: data.title,
         content: data.content,
@@ -61,7 +56,6 @@ export default function CreateNewPost() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: token, // 👈 Header に token を付与
         },
         body: JSON.stringify(requestBody),
       });

@@ -1,18 +1,19 @@
 import { prisma } from "@/app/_libs/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { PostRequestBody, PostIndexResponse } from "@/app/_types/Posts";
-import { supabase } from "@/app/_libs/supabase";
+import { createClient } from "@/app/_libs/supabase/createClient";
 
-export const GET = async (request: NextRequest) => {
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+export const GET = async () => {
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     const posts = await prisma.post.findMany({
       include: {
@@ -50,15 +51,16 @@ export type CreatePostResponse = {
 
 // POSTという命名にすることで、POSTリクエストの時にこの関数が呼ばれる
 export const POST = async (request: Request) => {
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     // リクエストのbodyを取得
     const body: PostRequestBody = await request.json();

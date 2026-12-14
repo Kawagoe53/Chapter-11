@@ -1,9 +1,11 @@
 import TextInput from "@/app/_components/TextInput";
-import { CategoriesIndexResponse, PostRequestBody } from "@/app/_types/Posts";
+import {
+  CategoriesIndexResponse,
+  PostRequestBody,
+  ThumbnailUploadResponse,
+} from "@/app/_types/Posts";
 import { useForm } from "react-hook-form";
-import { supabase } from "@/app/_libs/supabase";
-import { v4 as uuidv4 } from "uuid"; // 固有IDを生成するライブラリ
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useState } from "react";
 import Image from "next/image";
 
 type Props = {
@@ -31,69 +33,48 @@ export const PostForm = ({
   //画像アップロード
   //① ユーザーが画像を選ぶ
   // ↓
-  //② Supabaseにアップロード → keyが返ってくる → thumbnailImageKeyに保存
+  //② サーバーのAPI(/api/admin/thumbnails)に送る → Supabaseにアップロードされる
   // ↓
-  //③ keyを使ってURLを取得 → thumbnailImageUrlに保存
+  //③ keyとURLが返ってくる → keyはフォームの値に、URLはプレビューに使う
 
-  const [thumbnailImageKey, setThumbnailImageKey] = useState("");
-  //Supabaseにアップロードした後に返ってくる、ファイルの保存場所（パス）を持つ
+  const [thumbnailImageUrl, setThumbnailImageUrl] = useState<null | string>( //画像の公開URLを持つ
+    null,
+  );
 
   const handleImageChange = async (
-    event: ChangeEvent<HTMLInputElement>, //inputの値が変わったときに自動で渡されるイベント情報/お決まりのやつ
+    event: ChangeEvent<HTMLInputElement>, //inputの値が変わったときに自動で渡されるイベント情報
   ): Promise<void> => {
-    //// 画像が選択されていない場合はreturnするif文
+    // 画像が選択されていない場合はreturnする
     if (!event.target.files || event.target.files.length == 0) {
-      //OR条件なので、どちらか一方でも当てはまればreturnする
-      //左：filesがnullやundefined（ファイルが何も無い）右：filesはあるけど中身が空
-      //条件の順番はfilesがnullのままlengthを見ようとするとエラーになるのでこの順番になる
       return;
     }
 
     const file = event.target.files[0]; // 選択された画像を取得
 
-    const filePath = `private/${uuidv4()}`; // ファイルパスを指定
+    // ファイルはJSONで送れないので、FormDataに入れて送る
+    const body = new FormData();
+    body.append("file", file);
 
-    // Supabaseに画像をアップロード
-    const { data, error } = await supabase.storage
-      .from("post_thumbnail") // ここでバケット名を指定
-      .upload(filePath, file, {
-        cacheControl: "3600", //3600秒（1時間）キャッシュしていいよ
-        upsert: false, //同じパスにファイルが既にあったとき上書きするかどうか false→しない
+    try {
+      const res = await fetch("/api/admin/thumbnails", {
+        method: "POST",
+        body,
       });
 
-    // アップロードに失敗したらエラーを表示して終了
-    if (error) {
-      alert(error.message);
-      return;
+      if (!res.ok) {
+        const { message }: { message?: string } = await res.json();
+        alert(message ?? "画像のアップロードに失敗しました");
+        return;
+      }
+
+      const { key, url }: ThumbnailUploadResponse = await res.json();
+      setValue("thumbnailImageKey", key);
+      setThumbnailImageUrl(url);
+    } catch (e) {
+      console.error(e);
+      alert("画像のアップロードに失敗しました");
     }
-
-    //dataはSupabaseのアップロード成功時にSupabaseが自動で返してくれるオブジェクト
-    //非同期処理は成功かどうかの判定と次の処理のためにresponceやdataなどの結果を返す
-    // data.pathに、画像固有のkeyが入っているので、thumbnailImageKeyに格納する
-    setThumbnailImageKey(data.path);
-    setValue("thumbnailImageKey", data.path);
   };
-
-  const [thumbnailImageUrl, setThumbnailImageUrl] = useState<null | string>( //画像の公開URLを持つ
-    null,
-  );
-  useEffect(() => {
-    if (!thumbnailImageKey) return;
-    //thumbnailImageKeyが空だったらreturn(画像アップロードできてなかったら)
-
-    // アップロード時に取得した、thumbnailImageKeyを用いて画像のURLを取得
-    const fetcher = async () => {
-      const {
-        data: { publicUrl },
-      } = await supabase.storage
-        .from("post_thumbnail")
-        .getPublicUrl(thumbnailImageKey); //保存済みファイルのURLを取得   （読み込み）
-
-      setThumbnailImageUrl(publicUrl);
-    };
-
-    fetcher();
-  }, [thumbnailImageKey]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
