@@ -1,7 +1,8 @@
 import { prisma } from "@/app/_libs/prisma";
-import { NextResponse } from "next/server";
-import { PostRequestBody, PostIndexResponse } from "@/app/_types/Posts";
 import { createClient } from "@/app/_libs/supabase/createClient";
+import { PostIndexResponse, PostRequestBody } from "@/app/_types/Posts";
+import { normalizeTags } from "@/app/_utils/normalizeTags";
+import { NextResponse } from "next/server";
 
 export const GET = async () => {
   // サーバー側で Cookie から認証情報を取得する
@@ -27,11 +28,23 @@ export const GET = async () => {
             },
           },
         },
+        // タグも含めて取得
+        postTags: {
+          include: {
+            tag: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
       },
       orderBy: {
         createdAt: "desc",
       },
     });
+    console.log(posts);
 
     return NextResponse.json<PostIndexResponse>({ posts }, { status: 200 });
   } catch (error) {
@@ -65,15 +78,32 @@ export const POST = async (request: Request) => {
     // リクエストのbodyを取得
     const body: PostRequestBody = await request.json();
 
-    // bodyの中からtitle, content, categories, thumbnailUrlを取り出す
+    // bodyの中からtitle, content, categories, tags, thumbnailUrlを取り出す
     const { title, content, categories, thumbnailImageKey } = body;
 
+    // タグ名を整えてチェックする
+    const { tags, error: tagError } = normalizeTags(body.tags);
+    if (tagError !== null) {
+      return NextResponse.json({ message: tagError }, { status: 400 });
+    }
+
     // 投稿をDBに生成
+    // タグは、既にあれば紐づけ、なければ新しく作る(connectOrCreate)
     const data = await prisma.post.create({
       data: {
         title,
         content,
         thumbnailImageKey,
+        postTags: {
+          create: tags.map((name) => ({
+            tag: {
+              connectOrCreate: {
+                where: { name },
+                create: { name },
+              },
+            },
+          })),
+        },
       },
     });
 

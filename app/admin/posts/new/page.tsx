@@ -50,6 +50,7 @@ export default function CreateNewPost() {
         content: data.content,
         thumbnailImageKey: data.thumbnailImageKey,
         categories: data.categories,
+        tags: data.tags,
       };
       //asyncの中でtry-catchする
       const res = await fetch("/api/admin/posts", {
@@ -84,6 +85,7 @@ export default function CreateNewPost() {
           content: "",
           thumbnailImageKey: "",
           categories: [],
+          tags: [],
         }}
         categories={categories}
         mode="new"

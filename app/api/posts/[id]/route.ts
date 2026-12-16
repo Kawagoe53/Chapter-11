@@ -30,6 +30,17 @@ export const GET = async (
             },
           },
         },
+        // タグも含めて取得
+        postTags: {
+          include: {
+            tag: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
       },
     });
 

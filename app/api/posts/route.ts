@@ -20,6 +20,17 @@ export const GET = async () => {
             },
           },
         },
+        // タグも含めて取得
+        postTags: {
+          include: {
+            tag: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
       },
       // 作成日時の降順で取得
       orderBy: {

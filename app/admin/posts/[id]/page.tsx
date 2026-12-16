@@ -49,6 +49,7 @@ export default function FixAdminPost() {
           categories: data.post.postCategories.map((pc) => ({
             id: pc.category.id,
           })),
+          tags: data.post.postTags.map((pt) => pt.tag.name),
         });
       } catch (e) {
         console.error(e);
@@ -92,6 +93,7 @@ export default function FixAdminPost() {
         thumbnailImageKey: data.thumbnailImageKey,
         content: data.content,
         categories: data.categories, // ✅ そのまま使える
+        tags: data.tags,
       };
       const res = await fetch(`/api/admin/posts/${id}`, {
         method: "PUT",

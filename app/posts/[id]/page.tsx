@@ -74,6 +74,18 @@ export default function PostDetail() {
           {post.postCategories.map((pc) => pc.category.name).join(", ")}
         </p>
         <h1 className="font-bold text-2xl my-4">{post.title}</h1>
+        {post.postTags.length > 0 && (
+          <ul className="flex flex-wrap gap-2 mb-4">
+            {post.postTags.map((pt) => (
+              <li
+                key={pt.tag.id}
+                className="rounded-full bg-blue-50 px-3 py-1 text-sm text-blue-700"
+              >
+                #{pt.tag.name}
+              </li>
+            ))}
+          </ul>
+        )}
         <div
           className="text-gray-700"
           dangerouslySetInnerHTML={{ __html: post.content }}
