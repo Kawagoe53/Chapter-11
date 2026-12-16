@@ -1,22 +1,23 @@
 import { prisma } from "@/app/_libs/prisma";
+import { createClient } from "@/app/_libs/supabase/createClient";
+import { CategoryRequestBody, CategoryShowResponse } from "@/app/_types/Posts";
 import { NextRequest, NextResponse } from "next/server";
-import { CategoryShowResponse, CategoryRequestBody } from "@/app/_types/Posts";
-import { supabase } from "@/app/_libs/supabase";
 
 export const GET = async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) => {
   const { id } = await params;
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     const category = await prisma.category.findUnique({
       where: {
@@ -50,15 +51,16 @@ export const PUT = async (
 ) => {
   const { id } = await params;
   const { name }: CategoryRequestBody = await request.json();
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
 
   try {
     await prisma.category.update({
@@ -84,15 +86,16 @@ export const DELETE = async (
   { params }: { params: Promise<{ id: string }> },
 ) => {
   const { id } = await params;
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     await prisma.category.delete({
       where: {

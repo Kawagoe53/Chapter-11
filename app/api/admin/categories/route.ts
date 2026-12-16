@@ -1,21 +1,22 @@
 import { prisma } from "@/app/_libs/prisma";
-import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/app/_libs/supabase/createClient";
 import {
   CategoriesIndexResponse,
   CategoryRequestBody,
 } from "@/app/_types/Posts";
-import { supabase } from "@/app/_libs/supabase";
+import { NextRequest, NextResponse } from "next/server";
 
-export const GET = async (request: NextRequest) => {
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+export const GET = async () => {
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     const categories = await prisma.category.findMany({
       orderBy: {
@@ -40,15 +41,16 @@ export type CreateCategoryResponse = {
 };
 
 export const POST = async (request: NextRequest) => {
-  // GET関数の引数からrequestを受け取り、その中にAuthorizationヘッダーが含まれているので、それを取り出す
-  const token = request.headers.get("Authorization") ?? "";
+  // サーバー側で Cookie から認証情報を取得する
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  // supabaseに対してtokenを送る
-  const { error } = await supabase.auth.getUser(token);
-
-  // 送ったtokenが正しくない場合、errorが返却されるので、クライアントにもエラーを返す
-  if (error)
-    return NextResponse.json({ status: error.message }, { status: 401 });
+  if (authError || !user) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body: CategoryRequestBody = await request.json();
     const { name } = body;

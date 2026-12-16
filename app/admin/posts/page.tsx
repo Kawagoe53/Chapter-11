@@ -1,26 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Post, PostIndexResponse } from "@/app/_types/Posts";
-import Link from "next/link";
 import { formatDate } from "@/app/_utils/formatDate";
 import Image from "next/image";
-import { useSupabaseSession } from "@/app/_hooks/useSupabaseSession";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function AdminPosts() {
   const [adminPosts, setAdminPosts] = useState<Post[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { token } = useSupabaseSession(); //👈tokenをインポート
 
   useEffect(() => {
     const fetcher = async () => {
-      if (!token) return; //👈
       try {
         const res = await fetch("/api/admin/posts", {
           headers: {
             "Content-Type": "application/json",
-            Authorization: token, // 👈 Header に token を付与
           },
         });
         const data: PostIndexResponse = await res.json();
@@ -33,7 +29,7 @@ export default function AdminPosts() {
       }
     };
     fetcher();
-  }, [token]);
+  }, []);
 
   if (isLoading) {
     return (
