@@ -76,6 +76,15 @@ export default function Posts() {
               {post.postCategories.map((pc) => pc.category.name).join(", ")}
             </p>
             <p className="font-bold">{post.title}</p>
+            {post.postTags.length > 0 && (
+              <ul className="flex flex-wrap gap-2 my-1">
+                {post.postTags.map((pt) => (
+                  <li key={pt.tag.id} className="text-sm text-blue-600">
+                    #{pt.tag.name}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p
               className="text-sm text-gray-700 overflow-hidden line-clamp-2"
               dangerouslySetInnerHTML={{ __html: post.content }}

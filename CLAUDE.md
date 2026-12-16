@@ -28,7 +28,7 @@ These are read from `.env`:
 
 ## Architecture
 
-**Prisma 7 setup.** `prisma/schema.prisma` uses the `prisma-client` generator, which outputs to `app/generated/prisma`. Import the client from `@/app/generated/prisma/client`, not `@prisma/client`. The datasource URL is not in the schema: the CLI gets it from `prisma.config.ts` and the runtime gets it from the adapter. Models are `Post`, `Category` and the join table `PostCategory`. Column names are snake_case through `@map`. Note that `Post.thumbnailImageKey` maps to the column `thumbnail_url`.
+**Prisma 7 setup.** `prisma/schema.prisma` uses the `prisma-client` generator, which outputs to `app/generated/prisma`. Import the client from `@/app/generated/prisma/client`, not `@prisma/client`. The datasource URL is not in the schema: the CLI gets it from `prisma.config.ts` and the runtime gets it from the adapter. Models are `Post`, `Category`, `Tag` and the join tables `PostCategory` and `PostTag`. Tags are sent as `tags: string[]` (names) in post create and update requests. The API runs them through `app/_utils/normalizeTags.ts` and saves them with `connectOrCreate`, so new tags are created when the post is saved. `GET /api/admin/tags?q=` returns suggestions for `TagInput.tsx`. There is no `prisma/migrations` history, so schema changes are applied with `npx prisma db push`; `migrate dev` may ask to reset the DB. Column names are snake_case through `@map`. Note that `Post.thumbnailImageKey` maps to the column `thumbnail_url`.
 
 **Auth runs on the server and uses cookies:**
 - `proxy.ts` is the Next 16 replacement for `middleware.ts`. It refreshes the Supabase session cookie on every request. It redirects unauthenticated users to `/sign_in` for every path except those in `PUBLIC_PATHS`.

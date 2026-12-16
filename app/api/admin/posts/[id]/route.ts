@@ -2,6 +2,7 @@ import { prisma } from "@/app/_libs/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { PostShowResponse, PostRequestBody } from "@/app/_types/Posts";
 import { createClient } from "@/app/_libs/supabase/createClient";
+import { normalizeTags } from "@/app/_utils/normalizeTags";
 
 export type Category = {
   //将来的に管理者向けだけ変更するかもだから。。。？
@@ -34,6 +35,17 @@ export const GET = async (
         postCategories: {
           include: {
             category: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+        // タグも含めて取得
+        postTags: {
+          include: {
+            tag: {
               select: {
                 id: true,
                 name: true,
@@ -78,11 +90,18 @@ export const PUT = async (
   }
 
   // リクエストのbodyを取得
-  const { title, content, categories, thumbnailImageKey }: PostRequestBody =
-    await request.json();
+  const body: PostRequestBody = await request.json();
+  const { title, content, categories, thumbnailImageKey } = body;
+
+  // タグ名を整えてチェックする
+  const { tags, error: tagError } = normalizeTags(body.tags);
+  if (tagError !== null) {
+    return NextResponse.json({ message: tagError }, { status: 400 });
+  }
 
   try {
     // idを指定して、Postを更新
+    // タグは紐づけをいったん全て外してから付け直す(なければ新しく作る)
     const post = await prisma.post.update({
       where: {
         id: parseInt(id),
@@ -91,6 +110,17 @@ export const PUT = async (
         title,
         content,
         thumbnailImageKey,
+        postTags: {
+          deleteMany: {},
+          create: tags.map((name) => ({
+            tag: {
+              connectOrCreate: {
+                where: { name },
+                create: { name },
+              },
+            },
+          })),
+        },
       },
     });
 

@@ -4,7 +4,8 @@ import {
   PostRequestBody,
   ThumbnailUploadResponse,
 } from "@/app/_types/Posts";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { TagInput } from "./TagInput";
 import { ChangeEvent, useState } from "react";
 import Image from "next/image";
 
@@ -28,6 +29,7 @@ export const PostForm = ({
     handleSubmit,
     setValue,
     getValues,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<PostRequestBody>({ defaultValues });
   //画像アップロード
@@ -172,6 +174,26 @@ export const PostForm = ({
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="tags" className="font-bold text-gray-700">
+            タグ
+          </label>
+          <Controller
+            name="tags"
+            control={control}
+            render={({ field }) => (
+              <TagInput
+                value={field.value ?? []}
+                onChange={field.onChange}
+                disabled={isSubmitting}
+              />
+            )}
+          />
+          <p className="text-xs text-gray-500">
+            Enter・スペース・カンマで確定します
+          </p>
         </div>
 
         <button
